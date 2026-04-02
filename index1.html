@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechSolutions Sistema PRO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:Segoe UI; }
+
+body { background:#0a2540; color:white; }
+
+/* LOGIN */
+.login-container {
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.login-box {
+    background:white;
+    color:#333;
+    padding:40px;
+    border-radius:15px;
+    text-align:center;
+}
+
+input {
+    padding:10px;
+    margin:10px;
+    width:250px;
+}
+
+/* DASHBOARD */
+.dashboard {
+    display:none;
+    padding:20px;
+}
+
+.card {
+    background:white;
+    color:#333;
+    padding:20px;
+    border-radius:10px;
+    margin:10px;
+    display:inline-block;
+}
+
+/* FORM */
+.form {
+    margin-top:20px;
+}
+
+/* ANIMACIÓN */
+@keyframes fadeIn {
+    from { opacity:0; transform:translateY(20px);}
+    to { opacity:1; transform:translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="login-container" id="loginBox">
+    <div class="login-box">
+        <h2>Sistema Empresarial</h2>
+        <input type="email" id="email" placeholder="Correo"><br>
+        <input type="password" id="password" placeholder="Contraseña"><br>
+
+        <button onclick="login()">Ingresar</button>
+        <button onclick="register()">Registrarse</button>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+
+    <h1>Panel Empresarial</h1>
+    <p>Gestión de datos en tiempo real</p>
+
+    <!-- FORMULARIO -->
+    <div class="form">
+        <input type="text" id="dato" placeholder="Ingrese dato">
+        <button onclick="guardar()">Guardar</button>
+    </div>
+
+    <!-- DATOS -->
+    <h3>Datos guardados:</h3>
+    <ul id="lista"></ul>
+
+    <!-- GRÁFICO -->
+    <canvas id="grafico" width="400" height="200"></canvas>
+
+    <br>
+    <button onclick="logout()">Cerrar sesión</button>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+/* 🔴 CONFIGURACIÓN */
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "TU_DOMINIO",
+  projectId: "TU_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* LOGIN */
+window.login = function() {
+    signInWithEmailAndPassword(auth,
+        email.value,
+        password.value
+    ).then(() => mostrarDashboard());
+}
+
+/* REGISTRO */
+window.register = function() {
+    createUserWithEmailAndPassword(auth,
+        email.value,
+        password.value
+    );
+}
+
+/* LOGOUT */
+window.logout = function() {
+    signOut(auth);
+    location.reload();
+}
+
+/* GUARDAR DATOS */
+window.guardar = async function() {
+    let valor = document.getElementById("dato").value;
+
+    await addDoc(collection(db, "datos"), {
+        valor: valor
+    });
+
+    cargarDatos();
+}
+
+/* CARGAR DATOS */
+async function cargarDatos() {
+    let lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    let querySnapshot = await getDocs(collection(db, "datos"));
+
+    let valores = [];
+
+    querySnapshot.forEach(doc => {
+        let dato = doc.data().valor;
+        valores.push(dato);
+
+        let li = document.createElement("li");
+        li.textContent = dato;
+        lista.appendChild(li);
+    });
+
+    crearGrafico(valores);
+}
+
+/* DASHBOARD */
+function mostrarDashboard() {
+    loginBox.style.display = "none";
+    dashboard.style.display = "block";
+    cargarDatos();
+}
+
+/* GRÁFICO */
+function crearGrafico(valores) {
+
+    let ctx = document.getElementById("grafico");
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: valores,
+            datasets: [{
+                label: "Datos ingresados",
+                data: valores.map(v => v.length)
+            }]
+        }
+    });
+}
+</script>
+
+</body>
+</html>
